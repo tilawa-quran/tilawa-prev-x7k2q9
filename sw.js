@@ -1,9 +1,10 @@
-const SHELL = 'tilawa-shell-v3';
+const SHELL = 'tilawa-shell-v4';
 const ASSETS = [
   'index.html', 'style.css', 'core.js', 'player.js', 'video.js', 'manifest.webmanifest',
   'data/quran.json', 'data/reciters.json', 'data/full_sources.json',
-  'fonts/amiriquran.ttf', 'fonts/cairo.ttf',
-  'img/icon192.png', 'img/icon512.png',
+  'fonts/amiriquran.ttf', 'fonts/cairo.ttf', 'fonts/tajawal.ttf', 'fonts/tajawal_bold.ttf', 'fonts/amiri.ttf',
+  'img/icon192.png', 'img/icon512.png', 'img/logo.png', 'img/about.jpg', 'img/sadaqa.jpg',
+  'img/orn0.png','img/orn1.png','img/orn2.png','img/orn3.png','img/orn4.png','img/orn5.png',
   'img/p0.jpg','img/p1.jpg','img/p2.jpg','img/p3.jpg',
   'img/l0.jpg','img/l1.jpg','img/l2.jpg','img/l3.jpg'
 ];

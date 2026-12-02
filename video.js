@@ -48,13 +48,18 @@ function vImg(src) {
 
 function videoView() {
   Player.onState = null; Player.onAyah = null; Player.onTime = null;
-  view.innerHTML = '<h2 class="title">صانع فيديو الآيات</h2>';
-  const c = document.createElement('div'); c.className = 'card'; view.appendChild(c);
+  setBar('صانع الفيديو');
+  view.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'pad'; view.appendChild(wrap);
+  const c = document.createElement('div'); c.className = 'card'; wrap.appendChild(c);
+  const info = document.createElement('p'); info.className = 'muted'; info.style.margin = '0 2px 14px';
+  info.textContent = 'الفيديو يُنشأ على جهازك. يلزم إنترنت لتحميل الصوت إن لم تكن السورة منزّلة.';
+  wrap.insertBefore(info, c);
 
   function field(label, el) { const d = document.createElement('div'); d.className = 'field'; const l = document.createElement('label'); l.textContent = label; d.append(l, el); c.appendChild(d); return el; }
   function sel(opts, val) { const s = document.createElement('select'); opts.forEach(o => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; s.appendChild(op); }); if (val != null) s.value = val; return s; }
 
-  const sSur = field('السورة', sel(Q.map((s, i) => [i, (i + 1) + ' · ' + s.name.replace('سُورَةُ ', '')]), 0));
+  const sSur = field('1. السورة', sel(Q.map((s, i) => [i, (i + 1) + ' · ' + s.name.replace('سُورَةُ ', '')]), 0));
   const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px';
   const sFrom = sel([], '1'), sTo = sel([], '1');
   function fillAyat() {
@@ -63,15 +68,26 @@ function videoView() {
     sFrom.value = '1'; sTo.value = Math.min(n, 7);
   }
   fillAyat(); sSur.onchange = () => { fillAyat(); preview(); };
-  const f1 = document.createElement('div'); f1.className = 'field'; f1.style.flex = '1'; f1.innerHTML = '<label>من آية</label>'; f1.appendChild(sFrom);
-  const f2 = document.createElement('div'); f2.className = 'field'; f2.style.flex = '1'; f2.innerHTML = '<label>إلى آية</label>'; f2.appendChild(sTo);
+  const f1 = document.createElement('div'); f1.className = 'field'; f1.style.flex = '1'; f1.innerHTML = '<label>2. الآيات — من</label>'; f1.appendChild(sFrom);
+  const f2 = document.createElement('div'); f2.className = 'field'; f2.style.flex = '1'; f2.innerHTML = '<label>إلى</label>'; f2.appendChild(sTo);
   row.append(f1, f2); c.appendChild(row);
   sFrom.onchange = sTo.onchange = () => preview();
 
-  const sRec = field('القارئ', sel(REC.map((r, i) => [i, r.ar]), curReciter));
-  const sAsp = field('مقاس الفيديو', sel([['9:16', 'عمودي 9:16 (ريلز/ستوري)'], ['16:9', 'أفقي 16:9'], ['1:1', 'مربع 1:1']], '9:16'));
-  const sQ = field('الجودة', sel([['720p', '720p (أسرع وأخف)'], ['1080p', '1080p (أعلى جودة)']], '720p'));
-  field('تقسيم الآيات', splitChips(() => preview()));
+  const sRec = field('3. القارئ', sel(REC.map((r, i) => [i, r.ar]), curReciter));
+  function chipsField(label, opts, val, onpick) {
+    const box = document.createElement('div'); box.className = 'seg';
+    const o = {value: val, onchange: null};
+    opts.forEach(op => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (op[0] === val ? ' on' : ''); b.textContent = op[1];
+      b.onclick = () => { o.value = op[0]; box.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); b.classList.add('on'); o.onchange && o.onchange(); onpick && onpick(); };
+      box.appendChild(b);
+    });
+    field(label, box);
+    return o;
+  }
+  const sAsp = chipsField('المقاس', [['9:16', '9:16'], ['16:9', '16:9'], ['1:1', '1:1']], '9:16', () => { fillBgs(); preview(); });
+  const sQ = chipsField('الجودة', [['720p', '720p'], ['1080p', '1080p']], '720p', () => {});
+  field('تقسيم الآية على عدة شاشات', splitChips(() => preview()));
   const sFont = field('الخط', sel(VFONTS.map((f, i) => [i, f.ar]), 0));
 
   const row2 = document.createElement('div'); row2.style.cssText = 'display:flex;gap:8px';
@@ -96,13 +112,16 @@ function videoView() {
       bgBox.appendChild(im);
     }
   }
-  fillBgs(); sAsp.onchange = () => { fillBgs(); preview(); };
+  fillBgs();
 
   const prev = document.createElement('canvas'); prev.id = 'vprev';
   const pf = document.createElement('div'); pf.className = 'field'; pf.innerHTML = '<label>معاينة</label>'; pf.appendChild(prev); c.appendChild(pf);
 
-  const bGo = document.createElement('button'); bGo.className = 'btn ghost'; bGo.innerHTML = ic('video', 20) + '<span>تصدير الفيديو</span>'; bGo.style.width = '100%';
+  const bGo = document.createElement('button'); bGo.className = 'btn b-pri'; bGo.innerHTML = ic('movie', 20) + '<span>إنشاء الفيديو</span>'; bGo.style.width = '100%';
+  const note = document.createElement('p'); note.className = 'muted'; note.style.marginTop = '8px';
+  note.textContent = 'لا تغلق الصفحة أثناء الإنشاء. بدون موسيقى. الصوت هو تلاوة القارئ الأصلية.';
   c.appendChild(bGo);
+  c.appendChild(note);
   const prog = document.createElement('div'); prog.className = 'progress hidden'; prog.innerHTML = '<i></i>'; c.appendChild(prog);
   const ptxt = document.createElement('p'); ptxt.className = 'muted'; ptxt.style.textAlign = 'center'; c.appendChild(ptxt);
   const out = document.createElement('div'); c.appendChild(out);
