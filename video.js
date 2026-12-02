@@ -1,12 +1,32 @@
 /* Tilawa web: in-browser ayah video maker (canvas + MediaRecorder) — mirrors the Android app's video maker */
 const VFONTS = [
   {id: 'AmiriQuran', ar: 'أميري قرآن', file: 'amiriquran.ttf', builtin: true},
-  {id: 'Cairo', ar: 'القاهرة', file: 'cairo.ttf', builtin: true},
+  {id: 'Amiri', ar: 'أميري', file: 'amiri.ttf'},
+  {id: 'Scheherazade', ar: 'شهرزاد', file: 'scheherazade.ttf'},
+  {id: 'NotoNaskh', ar: 'نوتو نسخ', file: 'notonaskh.ttf'},
+  {id: 'Lateef', ar: 'لطيف', file: 'lateef.ttf'},
+  {id: 'ArefRuqaa', ar: 'رقعة', file: 'arefruqaa.ttf'},
+  {id: 'ReemKufi', ar: 'ريم كوفي', file: 'reemkufi.ttf'},
   {id: 'Katibeh', ar: 'كاتبة', file: 'katibeh.ttf'},
   {id: 'ElMessiri', ar: 'المسيري', file: 'elmessiri.ttf'},
-  {id: 'Lalezar', ar: 'لاله زار', file: 'lalezar.ttf'},
+  {id: 'Harmattan', ar: 'هارماتان', file: 'harmattan.ttf'},
   {id: 'Markazi', ar: 'مركزي', file: 'markazi.ttf'},
-  {id: 'Harmattan', ar: 'هارماتان', file: 'harmattan.ttf'}
+  {id: 'Mirza', ar: 'ميرزا', file: 'mirza.ttf'},
+  {id: 'ScheherazadeNew', ar: 'شهرزاد الجديد', file: 'scheherazadenew.ttf'},
+  {id: 'Lemonada', ar: 'ليمونادة', file: 'lemonada.ttf'},
+  {id: 'Kufam', ar: 'كوفام', file: 'kufam.ttf'},
+  {id: 'NotoKufi', ar: 'نوتو كوفي', file: 'notokufi.ttf'},
+  {id: 'IBMPlex', ar: 'آي بي إم بلكس', file: 'ibmplex.ttf'},
+  {id: 'Rakkas', ar: 'ركاز', file: 'rakkas.ttf'},
+  {id: 'Lalezar', ar: 'لاله زار', file: 'lalezar.ttf'},
+  {id: 'Jomhuria', ar: 'جمهورية', file: 'jomhuria.ttf'},
+  {id: 'Vibes', ar: 'فايبس', file: 'vibes.ttf'},
+  {id: 'Marhey', ar: 'مرحي', file: 'marhey.ttf'},
+  {id: 'Changa', ar: 'تشانجا', file: 'changa.ttf'},
+  {id: 'Cairo', ar: 'القاهرة', file: 'cairo.ttf', builtin: true},
+  {id: 'Tajawal', ar: 'تجوّل', file: 'tajawal.ttf'},
+  {id: 'TajawalBold', ar: 'تجوّل عريض', file: 'tajawal_bold.ttf'},
+  {id: 'Inter', ar: 'إنتر (حروف لاتينية)', file: 'inter.ttf'}
 ];
 const vfontsLoaded = {};
 async function loadVFont(f) {
@@ -44,26 +64,48 @@ function drawFrame(g, W, H, bg, txt, mark, font, fpx, color, pos, motion, mt, fa
   g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = fpx + 'px ' + font;
   const m = Math.round(W * .05);
-  const lines = wrap(g, txt, W - 2 * m - 40);
+  /* ayah-number marker sits inline at the end of the text, exactly like the app (AyahMark ReplacementSpan): ornament tinted gold, number inside in Amiri */
+  const os = Math.round(fpx * 1.65), mgap = Math.round(fpx * .14), mw = mark ? os + mgap : 0;
+  const maxw = W - 2 * m - 40;
+  const words = txt.split(' '), lines = [];
+  let cur = '', curW = 0;
+  for (const w of words) {
+    const t = cur ? cur + ' ' + w : w, tw = g.measureText(t).width;
+    if (tw > maxw - mw && cur) { lines.push(cur); cur = w; curW = g.measureText(w).width; }
+    else { cur = t; curW = tw; }
+  }
+  if (mark) { if (cur && curW + mw <= maxw) lines.push(cur + '\uFFFC'); else { if (cur) lines.push(cur); lines.push('\uFFFC'); } }
+  else if (cur) lines.push(cur);
   const lh = fpx * 1.9;
   const py = txy ? txy.y : (pos === 0 ? .22 : pos === 2 ? .78 : .5);
   const cx = txy ? W * txy.x : W / 2;
   const y0 = H * py - (lines.length - 1) * lh / 2;
-  lines.forEach((ln, i) => g.fillText(ln, cx, y0 + i * lh));
-  if (mark) {
-    const my = y0 + lines.length * lh;
-    if (ornIm) {
-      const os = Math.round(fpx * 1.15);
-      g.drawImage(ornIm, cx - os / 2, my - os * .30, os, os);
-      g.font = Math.round(fpx * .38) + 'px ' + font;
-      g.fillStyle = '#C9A45C';
-      g.fillText(arNum(mark), cx, my + os * .20);
-    } else {
-      g.font = Math.round(fpx * .55) + 'px ' + font;
-      g.fillStyle = '#C9A45C';
-      g.fillText('﴿' + arNum(mark) + '﴾', cx, my);
-    }
-  }
+  lines.forEach((ln, i) => {
+    const y = y0 + i * lh;
+    if (mark && ln.endsWith('\uFFFC')) {
+      const bare = ln.slice(0, -1), tw = bare ? g.measureText(bare).width : 0;
+      if (bare) g.fillText(bare, cx + mw / 2, y);
+      const mx = cx - tw / 2;
+      if (ornIm) {
+        const oc = document.createElement('canvas'); oc.width = oc.height = os;
+        const og = oc.getContext('2d');
+        og.drawImage(ornIm, 0, 0, os, os);
+        og.globalCompositeOperation = 'source-in'; og.fillStyle = '#E2C070'; og.fillRect(0, 0, os, os);
+        g.drawImage(oc, mx - os / 2, y - os / 2);
+        let ns = os * .40;
+        const n = arNum(mark);
+        g.font = Math.round(ns) + 'px AmiriQuran';
+        while (g.measureText(n).width > os * .56 && ns > 6) { ns *= .94; g.font = Math.round(ns) + 'px AmiriQuran'; }
+        g.fillStyle = '#E2C070';
+        g.fillText(n, mx, y);
+      } else {
+        g.font = Math.round(fpx * .55) + 'px ' + font;
+        g.fillStyle = '#E2C070';
+        g.fillText('\u06FD' + arNum(mark) + '\u06FE', mx, y);
+      }
+      g.font = fpx + 'px ' + font; g.fillStyle = color;
+    } else g.fillText(ln, cx, y);
+  });
   g.globalAlpha = 1;
 }
 function wrap(g, txt, maxw) {
@@ -123,10 +165,15 @@ function videoView() {
 
   /* preview (top, like the app): drag text to move it, tap to step through ayat/parts */
   let pvA = null, pvPart = 0, textXY = null;
+  function pvSegs(s0, a) {
+    const segs = splitAyah(Q[s0].a[a - 1], splitMode());
+    return (a === 1 && hasBas(s0)) ? [Q[0].a[0]].concat(segs) : segs;
+  }
+
   const prev = document.createElement('canvas'); prev.id = 'vprev';
   const pf = document.createElement('div'); pf.className = 'field'; pf.innerHTML = '<label>معاينة</label>'; pf.appendChild(prev); c.appendChild(pf);
   const pvHint = document.createElement('p'); pvHint.className = 'muted'; pvHint.style.margin = '0 2px 10px';
-  pvHint.textContent = 'اسحب النص لتحريكه، واضغط على المعاينة للتنقل بين الآيات والأجزاء.';
+  pvHint.textContent = 'اسحب النص لتحريكه (خط ذهبي يظهر ويلزق في المنتصف بالظبط)، واضغط على المعاينة للتنقل بين الآيات والأجزاء.';
   c.appendChild(pvHint);
   prev.style.touchAction = 'none'; prev.style.cursor = 'pointer';
   let pd = null;
@@ -136,14 +183,27 @@ function videoView() {
     if (Math.abs(e.offsetX - pd.x) + Math.abs(e.offsetY - pd.y) > 8) pd.moved = true;
     if (pd.moved) {
       const r = prev.getBoundingClientRect();
-      textXY = {x: Math.min(.9, Math.max(.1, e.offsetX / r.width)), y: Math.min(.95, Math.max(.05, e.offsetY / r.height))};
-      preview();
+      let fx = Math.min(.9, Math.max(.1, e.offsetX / r.width)), fy = Math.min(.95, Math.max(.05, e.offsetY / r.height));
+      /* center guides with snap, like phone video editors: within ~3% of center the text snaps and a gold guide line shows */
+      let gx = false, gy = false;
+      if (Math.abs(fx - .5) < .03) { fx = .5; gx = true; }
+      if (Math.abs(fy - .5) < .03) { fy = .5; gy = true; }
+      textXY = {x: fx, y: fy};
+      Promise.resolve(preview()).then(() => {
+        if (!pd || !pd.moved) return;
+        const gg = prev.getContext('2d');
+        gg.setTransform(1, 0, 0, 1, 0, 0);
+        gg.save(); gg.setLineDash([7, 7]); gg.strokeStyle = 'rgba(226,192,112,.95)'; gg.lineWidth = 1.5;
+        if (gx) { gg.beginPath(); gg.moveTo(prev.width / 2, 0); gg.lineTo(prev.width / 2, prev.height); gg.stroke(); }
+        if (gy) { gg.beginPath(); gg.moveTo(0, prev.height / 2); gg.lineTo(prev.width, prev.height / 2); gg.stroke(); }
+        gg.restore();
+      });
     }
   });
   prev.addEventListener('pointerup', () => {
     if (pd && !pd.moved && Date.now() - pd.t < 400) {
       const s0 = +sSur.value, a = pvA || +sFrom.value, a2 = +sTo.value;
-      const segs = (a === 1 && hasBas(s0)) ? [Q[0].a[0]] : splitAyah(Q[s0].a[a - 1], splitMode());
+      const segs = pvSegs(s0, a);
       if (pvPart + 1 < segs.length) pvPart++;
       else { pvPart = 0; pvA = a >= a2 ? +sFrom.value : a + 1; }
       preview();
@@ -264,13 +324,12 @@ function videoView() {
     const s0 = +sSur.value;
     let a = pvA || +sFrom.value;
     if (a > +sTo.value) { a = +sFrom.value; pvA = null; }
-    const isBas = (a === 1 && hasBas(s0));
-    const segs = isBas ? [Q[0].a[0]] : splitAyah(Q[s0].a[a - 1], splitMode());
+    const segs = pvSegs(s0, a);
     const pi = pvPart % segs.length;
     let im = null;
     try { im = await bgSource(); } catch (e) {}
     const oi = await ornImg();
-    drawFrame(g, W, H, im, segs[pi], (!isBas && pi === segs.length - 1) ? String(a) : '', f.id, +sSize.value, sColor.value, +sPos.value, +sMot.value, .5, 1, oi, textXY);
+    drawFrame(g, W, H, im, segs[pi], (pi === segs.length - 1) ? String(a) : '', f.id, +sSize.value, sColor.value, +sPos.value, +sMot.value, .5, 1, oi, textXY);
   }
   preview();
 
