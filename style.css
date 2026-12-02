@@ -160,3 +160,10 @@ canvas#vprev{width:100%;border-radius:14px;background:var(--pri);display:block}
 .sadaqad{color:var(--gold);font-size:14px;font-weight:700;margin-bottom:10px}
 @media (min-width:700px){:root{--qsize:30px}}
 .aybox+.seg,#view>.seg{margin:0 16px 10px}
+.swrow{display:flex;gap:10px;overflow-x:auto;padding:4px 2px;scrollbar-width:none}
+.swrow::-webkit-scrollbar{display:none}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--border);flex:none;cursor:pointer;padding:0}
+.sw.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.bgplus{width:64px;height:96px;border-radius:10px;border:2px dashed var(--gold);background:var(--muted);color:var(--pri);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
+.bgplus.sel{border:3px solid var(--gold)}
+.seekg{accent-color:#C9A45C;width:100%}
